@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kneipenquiz-Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=Newsreader:ital,wght@0,400;0,600;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --filz:#D6CFBE;        /* Bierdeckel-Pappe */
+    --filz-dunkel:#BFB7A2;
+    --karte:#F3F0E7;       /* Zettel */
+    --tinte:#17233A;       /* Kugelschreiber */
+    --oxblut:#8A2B2B;      /* Stempelfarbe */
+    --bier:#D9982B;        /* Bernstein */
+    --moos:#35583F;        /* richtig */
+    --radius:3px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--filz);
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(0,0,0,.05) 0 1px, transparent 1px),
+      radial-gradient(circle at 70% 60%, rgba(0,0,0,.04) 0 1px, transparent 1px);
+    background-size:7px 7px, 11px 11px;
+    color:var(--tinte);
+    font-family:'Newsreader',Georgia,serif;
+    font-size:17px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:820px;margin:0 auto;padding:18px 16px 80px}
+  h1,h2,h3{font-family:'Big Shoulders Display',Impact,sans-serif;font-weight:900;letter-spacing:.01em;margin:0;line-height:.95;text-transform:uppercase}
+  h1{font-size:clamp(42px,13vw,76px)}
+  h2{font-size:26px;margin-bottom:10px}
+  .eyebrow{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#5c5847}
+
+  header{border-bottom:3px solid var(--tinte);padding-bottom:10px;margin-bottom:18px;position:relative}
+  header .sub{font-style:italic;font-size:15px;color:#4a4a3f;margin-top:4px}
+  .stempel{
+    position:absolute;right:-4px;top:2px;transform:rotate(-11deg);
+    border:2.5px solid var(--oxblut);color:var(--oxblut);border-radius:2px;
+    font-family:'Space Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.12em;
+    padding:5px 8px;text-align:center;opacity:.85;max-width:120px
+  }
+
+  nav{display:flex;gap:0;margin-bottom:20px;border:2px solid var(--tinte);border-radius:var(--radius);overflow:hidden}
+  nav button{
+    flex:1;background:transparent;border:0;border-right:2px solid var(--tinte);
+    font-family:'Big Shoulders Display',sans-serif;font-weight:700;font-size:19px;text-transform:uppercase;
+    padding:10px 4px;cursor:pointer;color:var(--tinte);letter-spacing:.03em
+  }
+  nav button:last-child{border-right:0}
+  nav button[aria-selected="true"]{background:var(--tinte);color:var(--karte)}
+  nav button:focus-visible,.btn:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--bier);outline-offset:2px}
+
+  .karte{background:var(--karte);border:2px solid var(--tinte);border-radius:var(--radius);padding:16px;margin-bottom:16px;box-shadow:4px 4px 0 rgba(23,35,58,.18)}
+  .karte.schmal{padding:12px 14px}
+
+  label{display:block;font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:5px;color:#4a4a3f}
+  textarea,input,select{
+    width:100%;font-family:'Newsreader',serif;font-size:16px;color:var(--tinte);
+    background:#fffdf7;border:1.5px solid var(--tinte);border-radius:var(--radius);padding:9px 10px
+  }
+  textarea{min-height:130px;resize:vertical;line-height:1.45}
+  .reihe{display:flex;gap:10px;flex-wrap:wrap}
+  .reihe>div{flex:1;min-width:130px}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;justify-content:center;
+    font-family:'Big Shoulders Display',sans-serif;font-weight:700;font-size:20px;text-transform:uppercase;letter-spacing:.04em;
+    background:var(--tinte);color:var(--karte);border:2px solid var(--tinte);border-radius:var(--radius);
+    padding:9px 16px;cursor:pointer;transition:transform .08s ease
+  }
+  .btn:hover{transform:translate(-1px,-1px)}
+  .btn:active{transform:translate(1px,1px)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+  .btn.hell{background:transparent;color:var(--tinte)}
+  .btn.rot{background:var(--oxblut);border-color:var(--oxblut)}
+  .btn.gruen{background:var(--moos);border-color:var(--moos)}
+  .btn.klein{font-size:15px;padding:5px 10px}
+  .btn-reihe{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+
+  .zahl{font-family:'Space Mono',monospace;font-weight:700}
+  .meta{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#6a6555}
+  .leer{font-style:italic;color:#6a6555}
+
+  ul.fragen{list-style:none;margin:0;padding:0}
+  ul.fragen li{border-top:1px dashed var(--filz-dunkel);padding:9px 0;display:flex;gap:10px;align-items:flex-start}
+  ul.fragen li:first-child{border-top:0}
+  ul.fragen .txt{flex:1}
+  ul.fragen .antw{color:var(--oxblut);font-weight:600}
+  .kat{display:inline-block;background:var(--filz);border:1px solid var(--filz-dunkel);border-radius:99px;padding:1px 8px;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+  .weg{background:none;border:0;color:var(--oxblut);cursor:pointer;font-size:18px;line-height:1;padding:2px 4px}
+
+  /* Stilprofil = Stempelkarte */
+  .profil{border:2.5px double var(--oxblut);padding:14px;position:relative}
+  .profil h3{color:var(--oxblut);font-size:21px;margin-bottom:6px}
+  .profil ul{margin:0 0 12px 18px;padding:0}
+  .profil li{margin-bottom:4px}
+  .balken{height:9px;background:var(--filz);border:1px solid var(--tinte);border-radius:99px;overflow:hidden}
+  .balken i{display:block;height:100%;background:var(--bier)}
+  .katzeile{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .katzeile .n{flex:0 0 130px;font-size:15px}
+  .katzeile .b{flex:1}
+
+  /* Spielansicht */
+  .fortschritt{display:flex;gap:4px;margin-bottom:14px}
+  .fortschritt span{flex:1;height:6px;background:var(--filz-dunkel);border-radius:99px}
+  .fortschritt span.aktiv{background:var(--tinte)}
+  .fortschritt span.r{background:var(--moos)}
+  .fortschritt span.f{background:var(--oxblut)}
+  .frage{font-size:22px;line-height:1.35;margin:10px 0 16px}
+  .loesung{border-left:4px solid var(--oxblut);padding:8px 0 8px 12px;margin-top:14px;background:#fffdf7}
+  .loesung .a{font-size:20px;font-weight:600;color:var(--oxblut)}
+  .loesung .info{font-size:15px;font-style:italic;color:#4a4a3f;margin-top:5px}
+
+  .lader{display:flex;align-items:center;gap:10px;font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+  .lader b{display:inline-block;width:12px;height:12px;border:2px solid var(--tinte);border-top-color:transparent;border-radius:50%;animation:dreh .8s linear infinite}
+  @keyframes dreh{to{transform:rotate(360deg)}}
+  .fehler{border-left:4px solid var(--oxblut);background:#fdf0ee;padding:10px 12px;font-size:15px;margin-top:12px}
+  .versteckt{display:none !important}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  @media (max-width:520px){
+    .stempel{position:static;transform:none;display:inline-block;margin-top:8px;max-width:none}
+    .katzeile .n{flex:0 0 96px;font-size:14px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Dienstagabend · Runde 1–6</div>
+  <h1>Kneipen&shy;quiz&shy;<br>Trainer</h1>
+  <div class="sub">Alte Fragen rein, Stil raus, Übungsquiz zurück.</div>
+  <div class="stempel" id="stempel">ARCHIV<br><span id="stempelZahl">0</span> FRAGEN</div>
+</header>
+
+<nav role="tablist">
+  <button role="tab" data-tab="archiv" aria-selected="true">Archiv</button>
+  <button role="tab" data-tab="stil" aria-selected="false">Stilprofil</button>
+  <button role="tab" data-tab="quiz" aria-selected="false">Übungsquiz</button>
+</nav>
+
+<!-- ARCHIV -->
+<section id="tab-archiv">
+  <div class="karte">
+    <h2>Einstellungen</h2>
+    <p class="meta">Einmal ausfuellen, bleibt auf diesem Geraet gespeichert.</p>
+    <label for="apikey">Anthropic API-Schluessel</label>
+    <input id="apikey" type="password" placeholder="sk-ant-...">
+    <div style="height:10px"></div>
+    <label for="fragenurl">Adresse der gemeinsamen Fragen-Datei</label>
+    <input id="fragenurl" type="url" placeholder="https://raw.githubusercontent.com/.../fragen.json">
+    <div class="btn-reihe">
+      <button class="btn" id="btnEinstellungen">Speichern und laden</button>
+      <button class="btn hell klein" id="btnJson">Fragen als JSON</button>
+    </div>
+    <div id="einstellStatus"></div>
+  </div>
+
+  <div class="karte">
+    <h2>Fragen einlesen</h2>
+    <p class="meta">Einfach reinkopieren, wie es auf dem Zettel steht. Frage und Antwort dürfen in einer Zeile stehen, getrennt durch Bindestrich, Doppelpunkt oder Zeilenumbruch.</p>
+    <label for="rohtext">Rohtext vom letzten Quiz</label>
+    <textarea id="rohtext" placeholder="1. Welcher Fluss fließt durch Rom? – Tiber&#10;2. Wer schrieb „Die Blechtrommel“? – Günter Grass&#10;..."></textarea>
+    <div class="reihe" style="margin-top:10px">
+      <div>
+        <label for="quizdatum">Datum / Quizabend</label>
+        <input id="quizdatum" type="text" placeholder="z. B. 12.03. Löwenbräu">
+      </div>
+    </div>
+    <div class="btn-reihe">
+      <button class="btn" id="btnEinlesen">Fragen einlesen</button>
+      <button class="btn hell klein" id="btnExport">Archiv sichern</button>
+      <button class="btn hell klein" id="btnImportKlick">Sicherung laden</button>
+      <button class="btn hell klein" id="btnNeuladen">Aktualisieren</button>
+      <input type="file" id="importDatei" accept=".json" class="versteckt">
+    </div>
+    <p class="meta" style="margin-top:10px">Fragen aus der gemeinsamen Datei kommen automatisch dazu. Eigene Ergänzungen bleiben auf diesem Gerät.</p>
+    <div id="einlesenStatus"></div>
+  </div>
+
+  <div class="karte">
+    <h2>Im Archiv <span class="zahl" id="archivZahl">0</span></h2>
+    <div class="reihe" style="margin-bottom:10px">
+      <div>
+        <label for="filterKat">Kategorie</label>
+        <select id="filterKat"><option value="">alle</option></select>
+      </div>
+      <div>
+        <label for="suche">Suchen</label>
+        <input id="suche" type="text" placeholder="Stichwort">
+      </div>
+    </div>
+    <ul class="fragen" id="archivListe"></ul>
+    <p class="leer versteckt" id="archivLeer">Noch nichts drin. Kopier oben die Fragen vom letzten Quizabend rein.</p>
+  </div>
+</section>
+
+<!-- STILPROFIL -->
+<section id="tab-stil" class="versteckt">
+  <div class="karte">
+    <h2>Was der Quizmaster mag</h2>
+    <p class="meta">Aus dem Archiv abgeleitet. Je mehr Abende drin sind, desto schärfer wird das Profil.</p>
+    <div class="btn-reihe">
+      <button class="btn" id="btnAnalyse">Stil analysieren</button>
+    </div>
+    <div id="stilStatus"></div>
+  </div>
+  <div class="karte profil versteckt" id="profilKarte">
+    <h3>Stilprofil</h3>
+    <div id="profilInhalt"></div>
+  </div>
+  <div class="karte versteckt" id="schwaechenKarte">
+    <h2>Eure Schwächen</h2>
+    <div id="schwaechenInhalt"></div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="tab-quiz" class="versteckt">
+  <div class="karte" id="quizSetup">
+    <h2>Übungsquiz bauen</h2>
+    <div class="reihe">
+      <div>
+        <label for="anzahl">Fragen</label>
+        <select id="anzahl">
+          <option>8</option><option selected>12</option><option>16</option><option>20</option>
+        </select>
+      </div>
+      <div>
+        <label for="fokus">Schwerpunkt</label>
+        <select id="fokus">
+          <option value="mix">Bunte Mischung</option>
+          <option value="schwach">Unsere Schwächen</option>
+          <option value="kat">Eine Kategorie</option>
+        </select>
+      </div>
+      <div id="katWahlBox" class="versteckt">
+        <label for="katWahl">Kategorie</label>
+        <select id="katWahl"></select>
+      </div>
+      <div>
+        <label for="schwierigkeit">Härtegrad</label>
+        <select id="schwierigkeit">
+          <option value="wie im Original">Wie im Original</option>
+          <option value="etwas leichter">Etwas leichter</option>
+          <option value="eine Stufe härter">Eine Stufe härter</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-reihe">
+      <button class="btn" id="btnGenerieren">Übungsquiz erstellen</button>
+    </div>
+    <div id="quizStatus"></div>
+  </div>
+
+  <div class="karte versteckt" id="spielKarte">
+    <div class="fortschritt" id="fortschritt"></div>
+    <div class="meta"><span id="fragennr">Frage 1</span> · <span class="kat" id="fragekat">–</span></div>
+    <p class="frage" id="fragetext"></p>
+    <label for="tipp">Eure Antwort (optional)</label>
+    <input id="tipp" type="text" placeholder="reinschreiben oder direkt auflösen" autocomplete="off">
+    <div class="btn-reihe" id="steuerAuflösen">
+      <button class="btn" id="btnAufloesen">Auflösen</button>
+    </div>
+    <div class="loesung versteckt" id="loesung">
+      <div class="meta">Richtige Antwort</div>
+      <div class="a" id="loesungText"></div>
+      <div class="info" id="loesungInfo"></div>
+      <div class="btn-reihe">
+        <button class="btn gruen" id="btnRichtig">Hatten wir</button>
+        <button class="btn rot" id="btnFalsch">Daneben</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="karte versteckt" id="ergebnisKarte">
+    <h2>Endstand</h2>
+    <p style="font-size:26px;margin:6px 0"><span class="zahl" id="punkte">0</span> von <span class="zahl" id="maxPunkte">0</span></p>
+    <div id="ergebnisKats"></div>
+    <div class="btn-reihe">
+      <button class="btn" id="btnNochmal">Neues Übungsquiz</button>
+      <button class="btn hell" id="btnArchivieren">Fragen ins Archiv</button>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+/* ---------- Mitgeliefertes Grundarchiv ---------- */
+const Q195 = "Nr. 195 (27.07.26) Sutsche";
+const GRUNDARCHIV = [
+["Heute vor 29 Jahren gewinnt zum ersten und bisher einzigen Mal in der Geschichte des Radrennens ein Deutscher die Tour de France. Wie lautet sein Name?","Jan Ullrich","Sport","leicht"],
+["Auch wenn der Begriff Weltausstellung noch immer verwendet wird, bezeichnet man sie doch heute zumeist mit welchem vierbuchstabigen Kurzwort?","Expo","Vermischtes","leicht"],
+["Welches naturwissenschaftlich inspirierte Wahrzeichen schufen der Ingenieur André Waterkeyn und die Architekten André und Jean Polak für die Weltausstellung 1958?","Atomium","Geschichte","mittel"],
+["Wie oft spielte die DFB-Elf bislang in einem Finale der Fußball-WM?","Achtmal","Sport","mittel"],
+["1958 fand zwischen Brasilien und Schweden das bislang torreichste Endspiel der WM-Geschichte statt. Mit welchem Ergebnis setzten sich die Südamerikaner durch?","5:2","Sport","mittel"],
+["In Europa wurden die ersten modernen Verfassungen 1791 in Polen-Litauen und Frankreich verabschiedet. Vier Jahre zuvor machte aber welches Land den Anfang?","USA","Geschichte","mittel"],
+["Wie wird der Teil des Gewinns genannt, den eine Aktiengesellschaft an ihre Aktionäre ausschüttet?","Dividende","Politik","leicht"],
+["Das wievielte Jubiläum begehen die Bayreuther Festspiele?","Das 150.","Musik","mittel"],
+["Wie nennt man die Anhänger des Fliegenden Spaghettimonsters? Die Bezeichnung unterscheidet sich nur in einem Konsonanten von einer Bewegung, die in den 1930er-Jahren auf Jamaika entstand.","Pastafari","Vermischtes","mittel"],
+["Bei welcher grammatischen Kategorie eines Verbes kommen im Deutschen die Ausprägungen Indikativ, Konjunktiv, Imperativ und Konditional vor?","Modus","Sprache","schwer"],
+["Der Göttin Tellus wurde im antiken Rom am 15. April mit der Feier der Fordicidien gedacht. Die Gottheit mit der griechischen Entsprechung Gaia ist die Personifikation wovon?","Der Erde","Geschichte","mittel"],
+["Welcher Dramatiker schrieb das Trauerspiel Kabale und Liebe?","Friedrich Schiller","Literatur","leicht"],
+["In der Nähe welcher amerikanischen Kleinstadt in Pennsylvania fand vom 1. bis 3. Juli 1863 eine der entscheidenden Schlachten im Sezessionskrieg statt?","Gettysburg","Geschichte","mittel"],
+["Wie heißt der Schmied im Dorf der Gallier in der Comicreihe Asterix?","Automatix","Popkultur","mittel"],
+["Welcher Schauspieler überraschte seine Fans kürzlich als Ebenezer Scrooge aus Charles Dickens Romanklassiker A Christmas Carol auf der Comic-Con in San Diego?","Johnny Depp","Film & TV","mittel"],
+["Der Läufer mit der Startnummer 10 überholt bei einem 800m-Lauf den Wettkämpfer, der sich zurzeit auf dem 4. Platz befindet. Auf welchem Platz befindet er sich nach dem Überholvorgang?","Auf dem 4. Platz","Vermischtes","leicht"],
+["Die größte Kirchturmuhr Deutschlands wurde von der Straßburger Firma Ungerer hergestellt, jedes der vier Zifferblätter hat acht Meter Durchmesser. Wo befindet sich diese Uhr?","Hamburg, Hauptkirche St. Michaelis (Michel)","Geografie","schwer"],
+["Welche beiden UN-Sonderorganisationen mit Sitz in Washington, D.C. treten dort jährlich im April auf ihrer traditionellen Frühjahrstagung zusammen?","Internationaler Währungsfonds und Weltbank","Politik","schwer"],
+["Wie heißt ein Kräuterlikör, der im niedersächsischen Wolfenbüttel hergestellt wird? 1973 sponserte das Unternehmen Eintracht Braunschweig und integrierte sein Logo ins Vereinswappen.","Jägermeister","Essen & Trinken","leicht"],
+["1934 setzte Forstamtsleiter von Berlepsch vier Exemplare am Edersee aus, gut zehn Jahre später entkamen zwei Dutzend Tiere aus einer Pelzfarm in Brandenburg. Heute leben etwa 1,5 Millionen davon in Deutschland. Um welches Tier geht es?","Waschbär","Wissenschaft","mittel"],
+["Skorbut trat früher häufig bei Seefahrern auf. Der Mangel an welcher Substanz ist die Ursache dieser Erkrankung?","Vitamin C","Wissenschaft","leicht"],
+["Welche Stadt Deutschlands besitzt über vier Millionen Einwohner?","Berlin","Geografie","leicht"],
+["Die KI-Modelle welcher Firma brachen aus ihrer Testumgebung aus und starteten einen Hackerangriff auf Hugging Face?","OpenAI","Politik","mittel"],
+["Wie viele deutsche Bundesländer grenzen nicht an Nachbarstaaten der BRD?","Sechs: Berlin, Bremen, Hamburg, Hessen, Sachsen-Anhalt, Thüringen","Geografie","schwer"],
+["Für welches Gemüse ist die bretonische Stadt Roscoff bekannt? Früher fuhren die sogenannten Johnnies damit per Schiff nach England und verkauften es von Ort zu Ort.","Zwiebeln, genauer die rosa Roscoff-Zwiebel","Essen & Trinken","schwer"],
+["In der Geschichtswissenschaft unterscheidet man zwischen Tradition und Überrest. Welcher gemeinsame Oberbegriff bezeichnet all jene Texte, Gegenstände oder Tatsachen, aus denen Kenntnis über die Vergangenheit gewonnen werden kann?","Quelle","Geschichte","mittel"],
+["Südkorea, Taiwan, Hongkong und Singapur nennt man Tigerstaaten. Wie nennt man in Anlehnung daran Thailand, Malaysia, Indonesien und die Philippinen?","Pantherstaaten","Politik","schwer"],
+["Wie heißt der gegenwärtige Zeitabschnitt der Erdgeschichte, in dem wir leben und der vor etwa 11.700 Jahren begann?","Holozän","Wissenschaft","mittel"],
+["Indiens Bildungsminister trat nach Demonstrationen einer Protestbewegung zurück, die welchen satirischen Namen trägt?","Cockroach Janta Party, die Kakerlaken-Volkspartei","Politik","schwer"],
+["Von welchem Komponisten stammt das Klavierstück a-Moll WoO 59, das allgemein unter dem Titel Für Elise bekannt ist?","Ludwig van Beethoven","Musik","leicht"],
+["Wie heißt das radiologische Verfahren, das als Vorsorgeuntersuchung für Brustkrebs regelmäßig empfohlen wird?","Mammographie","Wissenschaft","leicht"],
+["Welches ist nach dem Bodensee der zweitgrößte See in Deutschland?","Die Müritz","Geografie","mittel"],
+["Wie werden die hauptsächlich von Eulen- und Greifvogelarten ausgewürgten, unverdaulichen Nahrungsreste bezeichnet?","Gewölle","Wissenschaft","mittel"],
+["Über was kann auf der Webseite der Europäischen Zentralbank bis zum 21. September 2026 abgestimmt werden?","Über die Motive der neuen Euro-Banknoten","Politik","mittel"],
+["Ich will Lila, das sich stapelt, ich will Nina auf Plakaten, will, dass alle meine Freunde bei mir wohnen in der Straße. Welcher Song welches Interpreten?","Wildberry Lillet von Nina Chuba","Musik","mittel"],
+["In Schleswig-Holstein und Mecklenburg-Vorpommern breitet sich seit dem Ausbruch aus einer Farm im Jahr 2000 der exotische Großvogel Rhea americana aus. Wie lautet der deutsche Name dieser Vogelart?","Nandu","Wissenschaft","schwer"],
+["Welche Raubtierart aus der Familie der Marder lebt ausschließlich im Meer, umwickelt sich mit Seetang und ist für ihren geschickten Umgang mit Werkzeug bekannt?","Seeotter","Wissenschaft","mittel"],
+["Einer der aktuellsten Auftritte von Mel Brooks war eine Darstellung als er selbst in der dritten Staffel welcher Serie, in der Steve Martin, Martin Short und Selena Gomez einen Podcast betreiben?","Only Murders in the Building","Film & TV","mittel"],
+["Was wird jedes Jahr in China am 11. November gefeiert und ist das umsatzstärkste Online-Shopping-Event der Welt?","Singles Day, auch Double Eleven","Vermischtes","mittel"],
+["Wie nennt man das Intervall zwischen zwei identischen Tönen?","Prime","Musik","mittel"],
+["Wie heißt der französischsprachige Ausdruck für eine Haarfärbetechnik, bei der die Haare am Ansatz dunkel und zu den Spitzen immer heller gefärbt werden?","Ombré","Vermischtes","mittel"],
+["Wer wird neuer Bundestrainer nach Julian Nagelsmann?","Jürgen Klopp","Sport","leicht"],
+["Mit welchem Kofferwort werden Leggings mit einer Jeansoptik bezeichnet?","Jeggings","Sprache","leicht"],
+["Welche Feldfrucht meint der Österreicher, wenn er Kukuruz sagt?","Mais","Sprache","mittel"],
+["Die Komödie Helden in Strumpfhosen erzählt die Geschichte welcher Person, von der unklar ist, ob sie je existierte?","Robin Hood","Film & TV","leicht"],
+["Wie nennt man in der Elektrotechnik ein Halbleiter-Bauelement zum Schalten von Strömen und Spannungen, von dem auf aktuellen Prozessoren bis zu 300 Milliarden verbaut sind?","Transistor","Wissenschaft","mittel"],
+["Irène Joliot-Curie gewann zusammen mit ihrem Ehemann Frédéric im Jahr 1935 den Nobelpreis in welcher Kategorie?","Chemie","Wissenschaft","mittel"],
+["Im November 2018 starb der Comiczeichner und Meeresbiologe Stephen Hillenburg. Für welche in Bikini Bottom spielende Zeichentrickserie ist er bekannt geworden?","SpongeBob Schwammkopf","Film & TV","leicht"],
+["In welcher US-amerikanischen Sitcom erzählt Ted Mosby, wie er Tracy McConnell kennengelernt hat?","How I Met Your Mother","Film & TV","leicht"],
+["Welches Hormon wirkt als Antagonist für das Hormon Glucagon?","Insulin","Wissenschaft","mittel"]
+].map(x=>({frage:x[0],antwort:x[1],kategorie:x[2],schwierigkeit:x[3],quiz:Q195}));
+
+/* ---------- Zustand ---------- */
+let archiv = [];        // {frage, antwort, kategorie, schwierigkeit, quiz}
+let stil = null;        // Stilprofil-Objekt
+let ergebnisse = [];    // {datum, kategorie, richtig, gesamt}
+let quiz = [];          // aktuelles Übungsquiz
+let idx = 0, punkte = 0, bewertung = [];
+
+const $ = id => document.getElementById(id);
+
+/* ---------- Speicher (localStorage) ---------- */
+const warte = ms => new Promise(r=>setTimeout(r,ms));
+
+function lade(key, fallback){
+  try{
+    const v = localStorage.getItem(key);
+    return v === null ? fallback : JSON.parse(v);
+  }catch(e){ return fallback; }
+}
+function sichere(key, wert){
+  try{ localStorage.setItem(key, JSON.stringify(wert)); return true; }
+  catch(e){ console.warn('Speichern fehlgeschlagen', e); return false; }
+}
+
+/* ---------- Einstellungen ---------- */
+// Hier die Adresse deiner Fragen-Datei eintragen (GitHub raw-Link auf fragen.json).
+// Kann auch spaeter in der App unter Einstellungen gesetzt werden.
+const FRAGEN_URL_STANDARD = "";
+const MODELL_STANDARD = "claude-sonnet-5";
+
+function apiSchluessel(){ return lade('kq:key',""); }
+function fragenUrl(){ return lade('kq:fragenurl', FRAGEN_URL_STANDARD); }
+function modell(){ return lade('kq:modell', MODELL_STANDARD); }
+
+/* ---------- Claude ---------- */
+async function frageClaude(prompt){
+  const key = apiSchluessel();
+  if(!key) throw new Error("Kein API-Schluessel hinterlegt - siehe Einstellungen");
+  const res = await fetch("https://api.anthropic.com/v1/messages",{
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "x-api-key":key,
+      "anthropic-version":"2023-06-01",
+      "anthropic-dangerous-direct-browser-access":"true"
+    },
+    body:JSON.stringify({
+      model: modell(),
+      max_tokens:2000,
+      messages:[{role:"user",content:prompt}]
+    })
+  });
+  if(!res.ok){
+    let d=""; try{ d = (await res.json()).error.message; }catch(e){}
+    throw new Error(res.status + (d ? ": "+d : ""));
+  }
+  const data = await res.json();
+  return (data.content||[]).map(t=>t.text||"").join("\n");
+}
+function jsonAus(text){
+  let t = text.replace(/```json/gi,"").replace(/```/g,"").trim();
+  const a = t.indexOf("["), b = t.lastIndexOf("]");
+  const c = t.indexOf("{"), d = t.lastIndexOf("}");
+  if(a !== -1 && (c === -1 || a < c)) t = t.slice(a, b+1);
+  else if(c !== -1) t = t.slice(c, d+1);
+  return JSON.parse(t);
+}
+function zeilenAus(text, felder){
+  // erwartet Zeilen der Form: Wert ||| Wert ||| Wert
+  return text.split("\n").map(z=>z.trim())
+    .filter(z=>z.includes("|||"))
+    .map(z=>{
+      const teile = z.split("|||").map(t=>t.trim());
+      const o = {};
+      felder.forEach((f,i)=> o[f] = (teile[i]||"").replace(/^\d+[.)]\s*/,"").trim());
+      return o;
+    })
+    .filter(o=>o[felder[0]]);
+}
+function status(el, text, art){
+  if(!text){ el.innerHTML=""; return; }
+  el.innerHTML = art === "fehler"
+    ? '<div class="fehler">'+text+'</div>'
+    : '<div class="lader" style="margin-top:12px"><b></b>'+text+'</div>';
+}
+function meldung(el, text){ el.innerHTML = '<div class="meta" style="margin-top:12px">'+text+'</div>'; }
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll('nav button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected','false'));
+    b.setAttribute('aria-selected','true');
+    ['archiv','stil','quiz'].forEach(t=>$('tab-'+t).classList.toggle('versteckt', t!==b.dataset.tab));
+    window.scrollTo({top:0});
+  });
+});
+
+/* ---------- Archiv einlesen ---------- */
+$('btnEinlesen').addEventListener('click', async ()=>{
+  const roh = $('rohtext').value.trim();
+  const el = $('einlesenStatus');
+  if(!roh){ status(el,"Da ist noch kein Text im Feld.","fehler"); return; }
+  const quizName = $('quizdatum').value.trim() || "ohne Datum";
+  $('btnEinlesen').disabled = true;
+
+  // in Blöcke schneiden, damit die Antworten nicht abgeschnitten werden
+  const zeilen = roh.split(/\n+/).filter(z=>z.trim());
+  const bloecke = [];
+  for(let i=0;i<zeilen.length;i+=12) bloecke.push(zeilen.slice(i,i+12).join("\n"));
+  let neu = [];
+  try{
+    for(let i=0;i<bloecke.length;i++){
+      status(el,"Block "+(i+1)+" von "+bloecke.length+" wird sortiert …");
+      const p = `Hier ist Rohtext aus einem deutschen Kneipenquiz. Zerlege ihn in einzelne Fragen.
+
+Antworte AUSSCHLIESSLICH mit einer Zeile pro Frage, ohne Vorwort, ohne Markdown, ohne Nummerierung, im Format:
+Frage ||| Antwort ||| Kategorie ||| Schwierigkeit
+
+Kategorie ist eine von: Geschichte, Geografie, Musik, Film & TV, Sport, Wissenschaft, Literatur, Essen & Trinken, Popkultur, Sprache, Politik, Kunst, Vermischtes.
+Schwierigkeit ist leicht, mittel oder schwer.
+Anführungszeichen in Fragen und Antworten sind erlaubt und bleiben erhalten. Zeilenumbrüche innerhalb einer Frage entfernen. Fehlt eine Antwort, lass das Feld leer. Fragen wörtlich übernehmen.
+
+TEXT:
+${bloecke[i]}`;
+      let arr = [];
+      try{ arr = zeilenAus(await frageClaude(p), ["frage","antwort","kategorie","schwierigkeit"]); }
+      catch(err){ arr = []; }
+      arr.forEach(f=>{ if(f && f.frage) neu.push({
+        frage:String(f.frage).trim(),
+        antwort:String(f.antwort||"").trim(),
+        kategorie:String(f.kategorie||"Vermischtes").trim(),
+        schwierigkeit:String(f.schwierigkeit||"mittel").trim(),
+        quiz:quizName
+      });});
+    }
+  }catch(e){
+    status(el,"Einlesen abgebrochen: "+e.message+" Versuch es nochmal oder mit weniger Text.","fehler");
+    $('btnEinlesen').disabled = false; return;
+  }
+  const vorher = archiv.length;
+  const bekannt = new Set(archiv.map(f=>f.frage.toLowerCase()));
+  neu.forEach(f=>{ if(!bekannt.has(f.frage.toLowerCase())){ archiv.push(f); bekannt.add(f.frage.toLowerCase()); }});
+  sichere('kq:archiv', archiv);
+  $('rohtext').value = "";
+  $('btnEinlesen').disabled = false;
+  meldung(el, (archiv.length-vorher)+" Fragen aufgenommen · "+(neu.length-(archiv.length-vorher))+" Dubletten übersprungen");
+  zeichneArchiv();
+});
+
+/* ---------- Archiv anzeigen ---------- */
+function kategorien(){
+  return [...new Set(archiv.map(f=>f.kategorie))].sort();
+}
+function zeichneArchiv(){
+  $('archivZahl').textContent = archiv.length;
+  $('stempelZahl').textContent = archiv.length;
+  const kat = $('filterKat').value, s = $('suche').value.toLowerCase();
+  const alt = $('filterKat').value;
+  $('filterKat').innerHTML = '<option value="">alle</option>' + kategorien().map(k=>'<option'+(k===alt?' selected':'')+'>'+k+'</option>').join('');
+  $('katWahl').innerHTML = kategorien().map(k=>'<option>'+k+'</option>').join('');
+
+  const liste = archiv.map((f,i)=>({f,i})).filter(({f})=>
+    (!kat || f.kategorie===kat) && (!s || (f.frage+f.antwort).toLowerCase().includes(s))
+  ).reverse();
+
+  $('archivLeer').classList.toggle('versteckt', archiv.length>0);
+  $('archivListe').innerHTML = liste.map(({f,i})=>
+    '<li><div class="txt"><div>'+esc(f.frage)+'</div>'+
+    '<div class="antw">'+esc(f.antwort||'—')+'</div>'+
+    '<div style="margin-top:4px"><span class="kat">'+esc(f.kategorie)+'</span> <span class="meta">'+esc(f.schwierigkeit)+' · '+esc(f.quiz||'')+'</span></div></div>'+
+    '<button class="weg" data-i="'+i+'" title="Frage entfernen">✕</button></li>'
+  ).join('');
+  $('archivListe').querySelectorAll('.weg').forEach(b=>b.addEventListener('click', async ()=>{
+    archiv.splice(+b.dataset.i,1); sichere('kq:archiv',archiv); zeichneArchiv();
+  }));
+}
+function esc(t){ return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+$('filterKat').addEventListener('change',zeichneArchiv);
+$('suche').addEventListener('input',zeichneArchiv);
+
+/* ---------- Sichern / Laden ---------- */
+$('btnExport').addEventListener('click',()=>{
+  const blob = new Blob([JSON.stringify({archiv,stil,ergebnisse},null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'kneipenquiz-archiv.json'; a.click();
+});
+$('btnNeuladen').addEventListener('click', async ()=>{
+  $('btnNeuladen').disabled = true;
+  await fragenHolen(fragenUrl(), false);
+  zeichneArchiv();
+  meldung($('einlesenStatus'), "Auf dem neuesten Stand: "+archiv.length+" Fragen");
+  $('btnNeuladen').disabled = false;
+});
+$('btnImportKlick').addEventListener('click',()=>$('importDatei').click());
+$('importDatei').addEventListener('change', async e=>{
+  const datei = e.target.files[0]; if(!datei) return;
+  try{
+    const d = JSON.parse(await datei.text());
+    if(Array.isArray(d.archiv)) archiv = d.archiv;
+    if(d.stil) stil = d.stil;
+    if(Array.isArray(d.ergebnisse)) ergebnisse = d.ergebnisse;
+    sichere('kq:archiv',archiv); sichere('kq:stil',stil); sichere('kq:ergebnisse',ergebnisse);
+    zeichneArchiv(); zeichneStil(); meldung($('einlesenStatus'),"Sicherung geladen: "+archiv.length+" Fragen");
+  }catch(err){ status($('einlesenStatus'),"Die Datei ließ sich nicht lesen.","fehler"); }
+});
+
+/* ---------- Stilanalyse ---------- */
+$('btnAnalyse').addEventListener('click', async ()=>{
+  const el = $('stilStatus');
+  if(archiv.length < 5){ status(el,"Für ein Profil braucht es mindestens 5 Fragen im Archiv.","fehler"); return; }
+  $('btnAnalyse').disabled = true;
+  status(el,"Fragen werden gelesen …");
+  const probe = mische([...archiv]).slice(0,60)
+    .map(f=>"["+f.kategorie+"/"+f.schwierigkeit+"] "+f.frage+" → "+f.antwort).join("\n");
+  try{
+    const p = `Analysiere den Stil dieses deutschen Kneipenquiz anhand echter Fragen früherer Abende.
+Antworte AUSSCHLIESSLICH mit JSON, ohne Vorwort:
+{"charakter":"2 Sätze: wie tickt dieser Quizmaster?",
+"merkmale":["4-6 kurze, konkrete Stilmerkmale: Satzbau, Länge, Humor, Art der Antworten, Vorlieben"],
+"kategorien":[{"name":"...","anteil":25}],
+"schwierigkeit":"ein Satz",
+"fallen":["2-3 typische Muster, mit denen dieser Quizmaster gern reinlegt"]}
+Die Anteile in "kategorien" sind Prozentwerte und ergeben zusammen 100.
+WICHTIG: Verwende innerhalb der Textwerte KEINE Anführungszeichen, damit das JSON gültig bleibt.
+
+FRAGEN:
+${probe}`;
+    stil = jsonAus(await frageClaude(p));
+    stil.stand = archiv.length;
+    sichere('kq:stil', stil);
+    status(el,"");
+    zeichneStil();
+  }catch(e){ status(el,"Analyse fehlgeschlagen: "+e.message,"fehler"); }
+  $('btnAnalyse').disabled = false;
+});
+
+function zeichneStil(){
+  if(stil){
+    $('profilKarte').classList.remove('versteckt');
+    const kats = (stil.kategorien||[]).slice().sort((a,b)=>b.anteil-a.anteil);
+    const max = Math.max(1,...kats.map(k=>k.anteil));
+    $('profilInhalt').innerHTML =
+      '<p style="margin-top:0">'+esc(stil.charakter||'')+'</p>'+
+      '<div class="meta" style="margin:14px 0 6px">Stilmerkmale</div><ul>'+
+      (stil.merkmale||[]).map(m=>'<li>'+esc(m)+'</li>').join('')+'</ul>'+
+      '<div class="meta" style="margin:14px 0 8px">Kategorien-Mix</div>'+
+      kats.map(k=>'<div class="katzeile"><span class="n">'+esc(k.name)+'</span><span class="b"><span class="balken"><i style="width:'+Math.round(k.anteil/max*100)+'%"></i></span></span><span class="zahl" style="font-size:13px">'+k.anteil+'%</span></div>').join('')+
+      '<div class="meta" style="margin:14px 0 6px">Härtegrad</div><p style="margin:0">'+esc(stil.schwierigkeit||'')+'</p>'+
+      '<div class="meta" style="margin:14px 0 6px">Typische Fallen</div><ul style="margin-bottom:0">'+
+      (stil.fallen||[]).map(m=>'<li>'+esc(m)+'</li>').join('')+'</ul>'+
+      '<div class="meta" style="margin-top:14px">Grundlage: '+(stil.stand||archiv.length)+' Fragen</div>';
+  }
+  // Schwächen
+  const bilanz = {};
+  ergebnisse.forEach(r=>{
+    bilanz[r.kategorie] = bilanz[r.kategorie] || {r:0,g:0};
+    bilanz[r.kategorie].r += r.richtig; bilanz[r.kategorie].g += r.gesamt;
+  });
+  const zeilen = Object.entries(bilanz).filter(([,v])=>v.g>0).sort((a,b)=>a[1].r/a[1].g - b[1].r/b[1].g);
+  if(zeilen.length){
+    $('schwaechenKarte').classList.remove('versteckt');
+    $('schwaechenInhalt').innerHTML = zeilen.map(([k,v])=>{
+      const q = Math.round(v.r/v.g*100);
+      return '<div class="katzeile"><span class="n">'+esc(k)+'</span><span class="b"><span class="balken"><i style="width:'+q+'%;background:'+(q<50?'var(--oxblut)':'var(--moos)')+'"></i></span></span><span class="zahl" style="font-size:13px">'+v.r+'/'+v.g+'</span></div>';
+    }).join('');
+  }
+}
+function mische(a){ for(let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function schwacheKats(){
+  const b={}; ergebnisse.forEach(r=>{ b[r.kategorie]=b[r.kategorie]||{r:0,g:0}; b[r.kategorie].r+=r.richtig; b[r.kategorie].g+=r.gesamt; });
+  return Object.entries(b).filter(([,v])=>v.g>=2).sort((a,b2)=>a[1].r/a[1].g-b2[1].r/b2[1].g).slice(0,3).map(x=>x[0]);
+}
+
+/* ---------- Quiz erzeugen ---------- */
+$('fokus').addEventListener('change',()=>{
+  $('katWahlBox').classList.toggle('versteckt', $('fokus').value!=='kat');
+});
+
+$('btnGenerieren').addEventListener('click', async ()=>{
+  const el = $('quizStatus');
+  if(archiv.length < 5){ status(el,"Zu wenig Material. Leg zuerst ein paar Fragen ins Archiv.","fehler"); return; }
+  const gesamt = +$('anzahl').value;
+  $('btnGenerieren').disabled = true;
+
+  let fokusText = "Bunte Mischung, verteilt wie im Original.";
+  if($('fokus').value==='kat') fokusText = "Alle Fragen aus der Kategorie "+$('katWahl').value+".";
+  if($('fokus').value==='schwach'){
+    const s = schwacheKats();
+    fokusText = s.length ? "Schwerpunkt auf diese Kategorien: "+s.join(", ")+"." : "Bunte Mischung (noch keine Ergebnisse für Schwächen).";
+  }
+  const stilText = stil ? "STILPROFIL:\n"+JSON.stringify(stil) : "Kein Profil vorhanden, leite den Stil aus den Beispielen ab.";
+  const beispiele = mische([...archiv]).slice(0,25).map(f=>"["+f.kategorie+"] "+f.frage+" → "+f.antwort).join("\n");
+  const tabu = mische([...archiv]).slice(0,60).map(f=>f.frage.slice(0,60)).join(" | ");
+
+  quiz = [];
+  try{
+    while(quiz.length < gesamt){
+      const rest = Math.min(4, gesamt - quiz.length);
+      status(el,"Frage "+(quiz.length+1)+" bis "+(quiz.length+rest)+" von "+gesamt+" …");
+      const p = `Du schreibst Übungsfragen für eine Kneipenquiz-Mannschaft. Sie sollen klingen wie die Fragen ihres Quizmasters – gleicher Tonfall, gleiche Satzlänge, gleiche Art von Antworten.
+
+${stilText}
+
+ECHTE BEISPIELFRAGEN:
+${beispiele}
+
+AUFTRAG: Schreibe ${rest} NEUE Fragen auf Deutsch. ${fokusText} Härtegrad: ${$('schwierigkeit').value}.
+Keine Frage darf sich inhaltlich mit diesen überschneiden: ${tabu}
+${quiz.length ? "Auch nicht mit: "+quiz.map(q=>q.frage.slice(0,50)).join(" | ") : ""}
+Jede Antwort muss eindeutig, kurz und sachlich korrekt sein.
+
+Antworte AUSSCHLIESSLICH mit einer Zeile pro Frage, ohne Vorwort und ohne Nummerierung, im Format:
+Frage ||| Antwort ||| Kategorie ||| Schwierigkeit ||| ein Satz Zusatzwissen zur Auflösung`;
+      const arr = zeilenAus(await frageClaude(p), ["frage","antwort","kategorie","schwierigkeit","hinweis"]);
+      arr.forEach(f=>{ if(f && f.frage && quiz.length<gesamt) quiz.push(f); });
+    }
+  }catch(e){
+    if(quiz.length < 2){ status(el,"Erstellen fehlgeschlagen: "+e.message,"fehler"); $('btnGenerieren').disabled=false; return; }
+  }
+  $('btnGenerieren').disabled = false;
+  status(el,"");
+  starteQuiz();
+});
+
+/* ---------- Quiz spielen ---------- */
+function starteQuiz(){
+  idx = 0; punkte = 0; bewertung = [];
+  $('quizSetup').classList.add('versteckt');
+  $('ergebnisKarte').classList.add('versteckt');
+  $('spielKarte').classList.remove('versteckt');
+  zeigeFrage();
+}
+function zeigeFrage(){
+  const f = quiz[idx];
+  $('fortschritt').innerHTML = quiz.map((q,i)=>
+    '<span class="'+(bewertung[i]===true?'r':bewertung[i]===false?'f':i===idx?'aktiv':'')+'"></span>').join('');
+  $('fragennr').textContent = "Frage "+(idx+1)+" von "+quiz.length;
+  $('fragekat').textContent = f.kategorie || "Vermischtes";
+  $('fragetext').textContent = f.frage;
+  $('tipp').value = ""; $('tipp').disabled = false;
+  $('loesung').classList.add('versteckt');
+  $('steuerAuflösen').classList.remove('versteckt');
+  $('tipp').focus();
+}
+function aufloesen(){
+  const f = quiz[idx];
+  $('loesungText').textContent = f.antwort;
+  $('loesungInfo').textContent = f.hinweis || "";
+  $('loesung').classList.remove('versteckt');
+  $('steuerAuflösen').classList.add('versteckt');
+  $('tipp').disabled = true;
+}
+$('btnAufloesen').addEventListener('click', aufloesen);
+$('tipp').addEventListener('keydown', e=>{ if(e.key==='Enter') aufloesen(); });
+$('btnRichtig').addEventListener('click',()=>weiter(true));
+$('btnFalsch').addEventListener('click',()=>weiter(false));
+
+async function weiter(richtig){
+  bewertung[idx] = richtig;
+  if(richtig) punkte++;
+  idx++;
+  if(idx < quiz.length){ zeigeFrage(); return; }
+
+  // Ergebnisse festhalten
+  const proKat = {};
+  quiz.forEach((f,i)=>{
+    const k = f.kategorie || "Vermischtes";
+    proKat[k] = proKat[k] || {r:0,g:0};
+    proKat[k].g++; if(bewertung[i]) proKat[k].r++;
+  });
+  const datum = new Date().toISOString().slice(0,10);
+  Object.entries(proKat).forEach(([k,v])=>ergebnisse.push({datum,kategorie:k,richtig:v.r,gesamt:v.g}));
+  sichere('kq:ergebnisse', ergebnisse);
+
+  $('spielKarte').classList.add('versteckt');
+  $('ergebnisKarte').classList.remove('versteckt');
+  $('punkte').textContent = punkte;
+  $('maxPunkte').textContent = quiz.length;
+  $('ergebnisKats').innerHTML = Object.entries(proKat).map(([k,v])=>{
+    const q = Math.round(v.r/v.g*100);
+    return '<div class="katzeile"><span class="n">'+esc(k)+'</span><span class="b"><span class="balken"><i style="width:'+q+'%;background:'+(q<50?'var(--oxblut)':'var(--moos)')+'"></i></span></span><span class="zahl" style="font-size:13px">'+v.r+'/'+v.g+'</span></div>';
+  }).join('');
+  zeichneStil();
+}
+$('btnNochmal').addEventListener('click',()=>{
+  $('ergebnisKarte').classList.add('versteckt');
+  $('quizSetup').classList.remove('versteckt');
+});
+$('btnArchivieren').addEventListener('click', async ()=>{
+  const bekannt = new Set(archiv.map(f=>f.frage.toLowerCase()));
+  let n = 0;
+  quiz.forEach(f=>{ if(!bekannt.has(f.frage.toLowerCase())){
+    archiv.push({frage:f.frage,antwort:f.antwort,kategorie:f.kategorie||"Vermischtes",schwierigkeit:f.schwierigkeit||"mittel",quiz:"Übungsquiz"});
+    bekannt.add(f.frage.toLowerCase()); n++;
+  }});
+  sichere('kq:archiv',archiv);
+  zeichneArchiv();
+  $('btnArchivieren').textContent = n+" Fragen abgelegt";
+  $('btnArchivieren').disabled = true;
+});
+
+/* ---------- Einstellungen und gemeinsame Fragen ---------- */
+async function fragenHolen(url, still){
+  const el = $('einstellStatus');
+  if(!url) return 0;
+  try{
+    const res = await fetch(url, {cache:"no-store"});
+    if(!res.ok) throw new Error("Antwort "+res.status);
+    const daten = await res.json();
+    const liste = Array.isArray(daten) ? daten : (daten.fragen||[]);
+    const bekannt = new Set(archiv.map(f=>f.frage.toLowerCase()));
+    let neu = 0;
+    liste.forEach(f=>{
+      if(!f || !f.frage || bekannt.has(String(f.frage).toLowerCase())) return;
+      archiv.push({
+        frage:String(f.frage),
+        antwort:String(f.antwort||""),
+        kategorie:String(f.kategorie||"Vermischtes"),
+        schwierigkeit:String(f.schwierigkeit||"mittel"),
+        quiz:String(f.quiz||"gemeinsames Archiv")
+      });
+      bekannt.add(String(f.frage).toLowerCase());
+      neu++;
+    });
+    if(neu){ sichere('kq:archiv', archiv); zeichneArchiv(); }
+    if(!still) meldung(el, neu ? neu+" neue Fragen geladen" : "Archiv ist aktuell");
+    return neu;
+  }catch(e){
+    if(!still) status(el, "Fragen-Datei nicht erreichbar ("+e.message+")", "fehler");
+    return 0;
+  }
+}
+$('btnEinstellungen').addEventListener('click', async ()=>{
+  sichere('kq:key', $('apikey').value.trim());
+  sichere('kq:fragenurl', $('fragenurl').value.trim());
+  meldung($('einstellStatus'), "Gespeichert");
+  await fragenHolen($('fragenurl').value.trim(), false);
+});
+$('btnJson').addEventListener('click',()=>{
+  const blob = new Blob([JSON.stringify(archiv,null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'fragen.json'; a.click();
+});
+
+/* ---------- Start ---------- */
+(function(){
+  const gespeichert = lade('kq:archiv', []);
+  const bekannt = new Set();
+  archiv = [];
+  gespeichert.concat(GRUNDARCHIV).forEach(f=>{
+    if(f && f.frage && !bekannt.has(f.frage.toLowerCase())){ archiv.push(f); bekannt.add(f.frage.toLowerCase()); }
+  });
+  stil = lade('kq:stil', null);
+  ergebnisse = lade('kq:ergebnisse', []);
+  $('apikey').value = apiSchluessel();
+  $('fragenurl').value = fragenUrl();
+  zeichneArchiv();
+  zeichneStil();
+  sichere('kq:archiv', archiv);
+  if(fragenUrl()) fragenHolen(fragenUrl(), true);
+})();
+</script>
+</body>
+</html>
